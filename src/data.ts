@@ -1,6 +1,6 @@
 import type { ScheduledWorkoutDay, Exercise, WorkoutFocus } from './types';
 
-// Detailed catalog of all exercises in the Labrada program
+// Detailed catalog of all exercises in the 90-day program
 export const EXERCISES_LIBRARY: Record<string, Exercise> = {
   // Back & Biceps (Pull)
   'Bent Over Dumbell Row': {
@@ -337,7 +337,7 @@ export const EXERCISES_LIBRARY: Record<string, Exercise> = {
     name: 'Eliptical Trainer',
     category: 'Cardio',
     targetMuscles: ['Cardiovascular System', 'Full Body Endurance'],
-    instructions: 'Lee Labrada recommends 20-30 minutes of cardio. Warm up 5m, alternate intervals of effort, cool down 5m.'
+    instructions: 'Perform 20-30 minutes of steady cardio. Warm up 5m, alternate intervals of effort, cool down 5m.'
   },
   'Eliptical trainer': {
     name: 'Eliptical trainer',
@@ -356,7 +356,7 @@ export function getExercise(name: string): Exercise {
   };
 }
 
-// Generate the 90 Days Exercise Program Schedule matching the Lee Labrada spreadsheet
+// Generate the 90 Days Exercise Program Schedule
 export const getScheduled90DaysProgram = (): ScheduledWorkoutDay[] => {
   const schedule: ScheduledWorkoutDay[] = [];
 
@@ -613,14 +613,14 @@ export const getScheduled90DaysProgram = (): ScheduledWorkoutDay[] => {
   return schedule;
 };
 
-// Quick guidance points for Labrada's Training philosophy
-export const LABRADA_TIPS = [
+// Quick guidance points for the training philosophy
+export const TRAINING_PRINCIPLES = [
   {
     title: 'Warm-up Properly',
     desc: 'Perform 1-2 progressively heavier warm-up sets of 10-12 reps. Never take warm-up sets to failure. They are to lubricate joints and prepare muscles.'
   },
   {
-    title: 'Positive Failure',
+    title: 'Train to Positive Failure',
     desc: 'Take your working sets to positive failure in the 8-12 rep range. Squeeze at the peak contraction and lower the weight with strong control (negative phase).'
   },
   {
@@ -629,6 +629,6 @@ export const LABRADA_TIPS = [
   },
   {
     title: 'Aerobic Conditioning',
-    desc: 'Cardio is performed on every other third day. It accelerates fat-loss, accelerates recovery, and supports the heart without sacrificing precious muscle tissue.'
+    desc: 'Cardio is performed on every third day. It accelerates fat-loss, supports recovery, and strengthens the heart without sacrificing precious muscle tissue.'
   }
 ];

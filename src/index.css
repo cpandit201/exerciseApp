@@ -6,9 +6,98 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: #000000;
   color: #f4f4f5;
+  /* Prevent iOS rubber-band overscroll from revealing white */
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Light theme layer: overrides common utility classes used across the app. */
+html.theme-light body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+html.theme-light .bg-black {
+  background-color: #f1f5f9 !important;
+}
+
+html.theme-light .bg-zinc-950,
+html.theme-light .bg-zinc-950\/80,
+html.theme-light .bg-zinc-950\/85,
+html.theme-light .bg-zinc-950\/90,
+html.theme-light .bg-zinc-900,
+html.theme-light .bg-zinc-900\/80,
+html.theme-light .bg-zinc-900\/85,
+html.theme-light .bg-zinc-800 {
+  background-color: #ffffff !important;
+}
+
+html.theme-light .border-zinc-900,
+html.theme-light .border-zinc-800,
+html.theme-light .border-zinc-800\/80,
+html.theme-light .border-zinc-700,
+html.theme-light .border-zinc-700\/50 {
+  border-color: #dbe2ea !important;
+}
+
+html.theme-light .text-white {
+  color: #0f172a !important;
+}
+
+html.theme-light .text-zinc-100,
+html.theme-light .text-zinc-200,
+html.theme-light .text-zinc-300,
+html.theme-light .text-zinc-400 {
+  color: #334155 !important;
+}
+
+html.theme-light .text-zinc-500,
+html.theme-light .text-zinc-600,
+html.theme-light .text-zinc-700 {
+  color: #64748b !important;
+}
+
+html.theme-light .hover\:bg-zinc-800:hover,
+html.theme-light .hover\:bg-zinc-900:hover {
+  background-color: #e2e8f0 !important;
+}
+
+html.theme-light .hover\:text-zinc-300:hover,
+html.theme-light .hover\:text-zinc-200:hover,
+html.theme-light .hover\:text-white:hover {
+  color: #0f172a !important;
+}
+
+html.theme-light .bg-rose-950\/20,
+html.theme-light .bg-rose-950\/40 {
+  background-color: #fff1f2 !important;
+}
+
+html.theme-light .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+html.theme-light .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Respect device safe areas (notch / home indicator) for mobile-first layout */
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pb-safe-nav {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
 /* Custom Scrollbar styling for a high-quality desktop experience */
@@ -52,4 +141,19 @@ body {
 
 .animate-slide-in {
   animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeUp {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, RotateCcw, Sparkles, User, HelpCircle } from 'lucide-react';
+import { Send, RotateCcw, Sparkles, User, HelpCircle, Bot } from 'lucide-react';
 
 interface ChatMessage {
   id: string;
@@ -8,9 +8,9 @@ interface ChatMessage {
 }
 
 /**
- * Local, offline knowledge base modeled on Lee Labrada's Lean Body training
- * principles. Each entry is matched by keyword so the virtual coach can answer
- * common training, form, and nutrition questions without any backend.
+ * Local, offline knowledge base of general strength-training principles.
+ * Each entry is matched by keyword so the virtual coach can answer common
+ * training, form, and nutrition questions without any backend.
  */
 const KNOWLEDGE_BASE: { keywords: string[]; answer: string }[] = [
   {
@@ -61,7 +61,7 @@ const KNOWLEDGE_BASE: { keywords: string[]; answer: string }[] = [
 ];
 
 const FALLBACK_ANSWER =
-  "Keep hammering, champion! Here's the core of the Lean Body method: warm up properly, take your working sets to positive failure in the 8-12 rep range, train with intensity over duration, eat 5-6 clean meals a day, and run cardio every third day to stay lean. Ask me about failure sets, warm-ups, nutrition, the split, or recovery and I'll go deeper!";
+  "Keep hammering, champion! Here's the core method: warm up properly, take your working sets to positive failure in the 8-12 rep range, train with intensity over duration, eat 5-6 clean meals a day, and run cardio every third day to stay lean. Ask me about failure sets, warm-ups, nutrition, the split, or recovery and I'll go deeper!";
 
 function getCoachResponse(message: string): string {
   const lower = message.toLowerCase();
@@ -81,7 +81,7 @@ function getCoachResponse(message: string): string {
 }
 
 const GREETING =
-  "Hello partner! I am Lee Labrada, your virtual coach on this 90-Day Lean Body quest. Ready to pack on solid muscle and incinerate fat with elite shape? Ask me any training, form, or nutrition advice!";
+  "Hey there! I'm your virtual coach for this 90-day transformation. Ready to build solid muscle and burn fat? Ask me anything about training, form, or nutrition!";
 
 export default function CoachAssistant() {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -144,23 +144,23 @@ export default function CoachAssistant() {
 
   return (
     <div
-      className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 flex flex-col h-[520px] shadow-xl text-white"
+      className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 flex flex-col h-[68vh] min-h-[440px] sm:h-[560px] shadow-xl text-white"
       id="coach-assistant"
     >
       {/* Bot Chat Header */}
       <div className="flex items-center justify-between border-b border-zinc-800 pb-3.5 mb-4">
         <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white font-black text-sm relative">
-            LL
+          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white relative">
+            <Bot className="w-5 h-5" />
             <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-zinc-900 rounded-full"></span>
           </div>
           <div>
             <h3 className="font-extrabold text-sm flex items-center gap-1">
-              <span>Lee Labrada</span>
+              <span>AI Coach</span>
               <Sparkles className="w-3.5 h-3.5 text-blue-400 fill-blue-400" />
             </h3>
             <p className="text-[10px] text-blue-400 font-mono uppercase font-bold tracking-widest">
-              Lean Body Virtual Advisor
+              Your Virtual Trainer
             </p>
           </div>
         </div>
@@ -192,7 +192,7 @@ export default function CoachAssistant() {
                     : 'bg-zinc-800/80 text-blue-400 border border-zinc-700/50'
                 }`}
               >
-                {isMe ? <User className="w-4 h-4" /> : 'LL'}
+                {isMe ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
               </div>
 
               <div
@@ -210,8 +210,8 @@ export default function CoachAssistant() {
 
         {isLoading && (
           <div className="flex items-start gap-2 mr-auto max-w-[85%]">
-            <div className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs font-bold animate-pulse">
-              LL
+            <div className="w-7 h-7 rounded-xl bg-blue-600 text-white flex items-center justify-center animate-pulse">
+              <Bot className="w-4 h-4" />
             </div>
             <div className="bg-zinc-950 border border-zinc-800 p-3 rounded-2xl rounded-tl-none flex items-center space-x-1.5 py-4">
               <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce"></span>
@@ -256,7 +256,7 @@ export default function CoachAssistant() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask coach Lee about failure sets or nutrition..."
+          placeholder="Ask your coach about training or nutrition…"
           className="flex-1 bg-zinc-950 border border-zinc-800 text-white rounded-xl py-2.5 px-3.5 text-xs focus:outline-none focus:border-blue-500 placeholder-zinc-700 font-bold"
         />
         <button

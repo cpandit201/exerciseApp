@@ -1,5 +1,5 @@
 import type { ProgramProgress, ScheduledWorkoutDay } from '../types';
-import { LABRADA_TIPS } from '../data';
+import { TRAINING_PRINCIPLES } from '../data';
 import {
   Dumbbell,
   Flame,
@@ -8,6 +8,7 @@ import {
   Trophy,
   Heart,
   Scale,
+  ChevronRight,
 } from 'lucide-react';
 
 interface DashboardOverviewProps {
@@ -78,89 +79,125 @@ export default function DashboardOverview({
   };
 
   return (
-    <div className="space-y-6" id="dashboard-overview">
+    <div className="space-y-5" id="dashboard-overview">
+      {/* Today's session CTA */}
+      {(() => {
+        const today = schedule.find((s) => s.dayNumber === progress.currentDay) || schedule[0];
+        const todayDone = progress.logs[progress.currentDay]?.completed;
+        return (
+          <button
+            onClick={() => onSelectDay(progress.currentDay)}
+            className="w-full text-left bg-gradient-to-br from-blue-600 to-blue-700 rounded-3xl p-5 relative overflow-hidden active:scale-[0.99] transition group"
+          >
+            <div className="absolute -right-6 -top-6 opacity-20 pointer-events-none">
+              <Dumbbell className="w-32 h-32 text-white" />
+            </div>
+            <div className="relative">
+              <span className="text-[10px] font-black uppercase tracking-widest text-blue-100/90 font-mono">
+                {todayDone ? 'Today · Completed' : "Today's Session"}
+              </span>
+              <div className="flex items-end justify-between gap-3 mt-1">
+                <div className="min-w-0">
+                  <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight truncate">
+                    {today.focusDetail}
+                  </h2>
+                  <p className="text-xs text-blue-100/80 font-semibold mt-0.5">
+                    Day {progress.currentDay} · {today.exercises.length} {today.focus === 'Cardio' ? 'cardio' : 'exercises'}
+                  </p>
+                </div>
+                <span className="shrink-0 flex items-center gap-1 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3.5 py-2 rounded-full backdrop-blur-sm transition">
+                  {todayDone ? 'Review' : 'Start'}
+                  <ChevronRight className="w-4 h-4" />
+                </span>
+              </div>
+            </div>
+          </button>
+        );
+      })()}
+
       {/* Prime Stats Cards - Bento Style */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {/* Progress Circle card */}
-        <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl flex items-center space-x-4">
-          <div className="relative flex items-center justify-center w-16 h-16 rounded-full bg-zinc-950">
-            <svg className="absolute w-full h-full transform -rotate-90">
-              <circle cx="32" cy="32" r="28" className="stroke-zinc-800" strokeWidth="4" fill="transparent" />
+        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-3xl flex items-center gap-3">
+          <div className="relative flex items-center justify-center w-14 h-14 rounded-full bg-zinc-950 shrink-0">
+            <svg className="absolute w-full h-full transform -rotate-90" viewBox="0 0 56 56">
+              <circle cx="28" cy="28" r="24" className="stroke-zinc-800" strokeWidth="4" fill="transparent" />
               <circle
-                cx="32"
-                cy="32"
-                r="28"
+                cx="28"
+                cy="28"
+                r="24"
                 className="stroke-blue-500 transition-all duration-500"
                 strokeWidth="4"
-                strokeDasharray={2 * Math.PI * 28}
-                strokeDashoffset={2 * Math.PI * 28 * (1 - Math.min(percentCompleted, 100) / 100)}
+                strokeDasharray={2 * Math.PI * 24}
+                strokeDashoffset={2 * Math.PI * 24 * (1 - Math.min(percentCompleted, 100) / 100)}
                 fill="transparent"
                 strokeLinecap="round"
               />
             </svg>
-            <span className="text-sm font-bold text-white font-mono">{percentCompleted}%</span>
+            <span className="text-xs font-bold text-white font-mono">{percentCompleted}%</span>
           </div>
-          <div>
-            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Overall Progress</h4>
-            <p className="text-xl font-bold text-zinc-100 font-mono mt-0.5">
-              {completedCount} <span className="text-xs text-zinc-500 font-normal">/ {totalDays} Days</span>
+          <div className="min-w-0">
+            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Progress</h4>
+            <p className="text-lg font-bold text-zinc-100 font-mono mt-0.5 leading-none">
+              {completedCount}
+              <span className="text-[11px] text-zinc-500 font-normal"> / {totalDays}</span>
             </p>
           </div>
         </div>
 
         {/* Streak card */}
-        <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl flex items-center space-x-4">
-          <div className="p-3 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-2xl">
-            <Flame className="w-8 h-8 fill-blue-500 text-blue-500" />
+        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-3xl flex items-center gap-3">
+          <div className="p-2.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-2xl shrink-0">
+            <Flame className="w-6 h-6 fill-blue-500 text-blue-500" />
           </div>
-          <div>
-            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Active Streak</h4>
-            <p className="text-xl font-bold text-zinc-100 font-mono mt-0.5">
-              {streak} {streak === 1 ? 'Day' : 'Days'}
+          <div className="min-w-0">
+            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Streak</h4>
+            <p className="text-lg font-bold text-zinc-100 font-mono mt-0.5 leading-none">
+              {streak} <span className="text-[11px] text-zinc-500 font-normal">{streak === 1 ? 'day' : 'days'}</span>
             </p>
           </div>
         </div>
 
         {/* Cardio Logs card */}
-        <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl flex items-center space-x-4">
-          <div className="p-3 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-2xl">
-            <Heart className="w-8 h-8" />
+        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-3xl flex items-center gap-3">
+          <div className="p-2.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-2xl shrink-0">
+            <Heart className="w-6 h-6" />
           </div>
-          <div>
-            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Cardio Completed</h4>
-            <p className="text-xl font-bold text-zinc-100 font-mono mt-0.5">
-              {completedCardio} <span className="text-xs text-zinc-500 font-normal">Sessions</span>
+          <div className="min-w-0">
+            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Cardio</h4>
+            <p className="text-lg font-bold text-zinc-100 font-mono mt-0.5 leading-none">
+              {completedCardio} <span className="text-[11px] text-zinc-500 font-normal">done</span>
             </p>
           </div>
         </div>
 
         {/* User Body Weight Stat */}
-        <div className="bg-zinc-900 border border-zinc-800 p-5 rounded-3xl flex items-center space-x-4">
-          <div className="p-3 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-2xl">
-            <Scale className="w-8 h-8" />
+        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-3xl flex items-center gap-3">
+          <div className="p-2.5 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-2xl shrink-0">
+            <Scale className="w-6 h-6" />
           </div>
-          <div className="flex-1">
-            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Current Weight</h4>
-            <div className="flex items-center space-x-2 mt-1">
+          <div className="min-w-0">
+            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Weight</h4>
+            <div className="flex items-baseline gap-1 mt-0.5">
               <input
                 type="number"
                 value={progress.userWeight || ''}
                 onChange={(e) => onUserWeightChange(Number(e.target.value))}
                 placeholder="180"
-                className="w-16 text-xl font-bold text-white bg-transparent border-b border-dashed border-zinc-700 font-mono focus:outline-none focus:border-blue-500"
+                className="w-12 text-lg font-bold text-white bg-transparent border-b border-dashed border-zinc-700 font-mono focus:outline-none focus:border-blue-500 leading-none"
               />
-              <span className="text-xs text-zinc-500 font-bold font-mono">lbs</span>
+              <span className="text-[11px] text-zinc-500 font-bold font-mono">lbs</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Interactive 90-Day Scheduler Grid */}
-      <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-3xl space-y-4">
+      <div className="bg-zinc-900 border border-zinc-800 p-4 sm:p-6 rounded-3xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-800 pb-4">
           <div className="flex items-center space-x-2">
             <Calendar className="w-5 h-5 text-blue-500" />
-            <h3 className="text-lg font-bold text-white uppercase italic">90-Day Lean Body Calendar</h3>
+            <h3 className="text-base sm:text-lg font-bold text-white">Program Calendar</h3>
           </div>
           <div className="flex items-center flex-wrap gap-2 text-xs">
             <span className="flex items-center space-x-1">
@@ -223,19 +260,19 @@ export default function DashboardOverview({
         </div>
       </div>
 
-      {/* Lee Labrada iconic tips */}
-      <div className="bg-gradient-to-tr from-zinc-900 via-zinc-950 to-black p-6 rounded-3xl text-white shadow-xl border border-zinc-800 relative overflow-hidden">
+      {/* Training principles */}
+      <div className="bg-gradient-to-tr from-zinc-900 via-zinc-950 to-black p-5 sm:p-6 rounded-3xl text-white shadow-xl border border-zinc-800 relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 transform translate-x-4 -translate-y-4 opacity-5 pointer-events-none">
           <Dumbbell className="w-64 h-64 text-white" />
         </div>
 
         <div className="flex items-center space-x-2 border-b border-zinc-800 pb-3 mb-4">
           <Trophy className="w-5 h-5 text-blue-500" />
-          <h3 className="text-base font-black uppercase tracking-widest text-white italic">Lee Labrada's Golden Principles</h3>
+          <h3 className="text-sm sm:text-base font-black uppercase tracking-widest text-white">Training Principles</h3>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {LABRADA_TIPS.map((tip, idx) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {TRAINING_PRINCIPLES.map((tip, idx) => (
             <div key={idx} className="bg-zinc-900/65 border border-zinc-800/80 rounded-2xl p-4 space-y-1.5">
               <h4 className="font-extrabold text-blue-400 text-sm flex items-center space-x-1.5">
                 <span className="flex items-center justify-center w-5 h-5 rounded-lg bg-zinc-800 text-[10px] text-blue-400 border border-zinc-700/60 font-mono font-bold text-center">

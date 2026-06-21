@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import type { ScheduledWorkoutDay, DailyLog, SetLog, ExerciseLog } from '../types';
 import { getExercise } from '../data';
 import {
   Check,
+  CheckCircle2,
   RotateCcw,
   Flame,
   Heart,
-  ChevronLeft,
-  ChevronRight,
-  Weight,
+  Minus,
+  Plus,
   Clipboard,
   Info,
+  Dumbbell,
+  PlayCircle,
+  ExternalLink,
 } from 'lucide-react';
 
 interface WorkoutLoggerProps {
@@ -23,9 +25,36 @@ interface WorkoutLoggerProps {
 // Map high-contrast fitness images for rich exercise illustration
 export function getExerciseImage(exerciseName: string): string {
   const name = exerciseName.toLowerCase();
+  const hash = Array.from(name).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+
+  const cardioImages = [
+    'https://images.unsplash.com/photo-1517963879433-6ad2b056d712?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1532384748853-8f54a8f476e2?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1483721310020-03333e577078?w=1200&h=800&auto=format&fit=crop&q=90',
+  ];
+  const legsImages = [
+    'https://images.unsplash.com/photo-1434682881908-b43d0467b798?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1200&h=800&auto=format&fit=crop&q=90',
+  ];
+  const pushImages = [
+    'https://images.unsplash.com/photo-1534367610401-9f5ed68180aa?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1576678927484-cc907957088c?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=1200&h=800&auto=format&fit=crop&q=90',
+  ];
+  const pullImages = [
+    'https://images.unsplash.com/photo-1532384748853-8f54a8f476e2?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1200&h=800&auto=format&fit=crop&q=90',
+  ];
+  const absImages = [
+    'https://images.unsplash.com/photo-1616803689943-5601631c7fec?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1554344058-9f17d59e4e95?w=1200&h=800&auto=format&fit=crop&q=90',
+    'https://images.unsplash.com/photo-1434608519344-49d77a699e1d?w=1200&h=800&auto=format&fit=crop&q=90',
+  ];
 
   if (name.includes('cardio') || name.includes('eliptical') || name.includes('trainer')) {
-    return 'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?w=600&auto=format&fit=crop&q=80';
+    return cardioImages[hash % cardioImages.length];
   }
   if (
     name.includes('squat') ||
@@ -35,7 +64,7 @@ export function getExerciseImage(exerciseName: string): string {
     name.includes('extension') ||
     name.includes('leg curl')
   ) {
-    return 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=600&auto=format&fit=crop&q=80';
+    return legsImages[hash % legsImages.length];
   }
   if (
     name.includes('bench') ||
@@ -48,7 +77,7 @@ export function getExerciseImage(exerciseName: string): string {
     name.includes('military') ||
     name.includes('raises')
   ) {
-    return 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=600&auto=format&fit=crop&q=80';
+    return pushImages[hash % pushImages.length];
   }
   if (
     name.includes('curl') ||
@@ -58,7 +87,7 @@ export function getExerciseImage(exerciseName: string): string {
     name.includes('deadlift') ||
     name.includes('hyper-extension')
   ) {
-    return 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=600&auto=format&fit=crop&q=80';
+    return pullImages[hash % pullImages.length];
   }
   if (
     name.includes('crunch') ||
@@ -67,9 +96,14 @@ export function getExerciseImage(exerciseName: string): string {
     name.includes('leg raises') ||
     name.includes('abdominal')
   ) {
-    return 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&auto=format&fit=crop&q=80';
+    return absImages[hash % absImages.length];
   }
-  return 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=600&auto=format&fit=crop&q=80';
+  return pushImages[hash % pushImages.length];
+}
+
+export function getExerciseVideoLink(exerciseName: string): string {
+  const query = encodeURIComponent(`${exerciseName} proper form tutorial`);
+  return `https://www.youtube.com/results?search_query=${query}`;
 }
 
 export default function WorkoutLogger({ scheduledDay, log, onSaveLog }: WorkoutLoggerProps) {
@@ -77,35 +111,47 @@ export default function WorkoutLogger({ scheduledDay, log, onSaveLog }: WorkoutL
   const [cardioMinutes, setCardioMinutes] = useState<number>(30);
   const [notes, setNotes] = useState<string>('');
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
-  const [activeIdx, setActiveIdx] = useState<number>(0);
-  const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | null>(null);
+
+  const isCardioDay = scheduledDay.focus === 'Cardio';
+
+  const createTemplateExercise = (sched: ScheduledWorkoutDay, exName: string): ExerciseLog => {
+    const name = exName.toLowerCase();
+    const isCardio =
+      sched.focus === 'Cardio' || name.includes('cardio') || name.includes('eliptical') || name.includes('trainer');
+
+    const initialSets: SetLog[] = isCardio
+      ? [{ id: '1', type: 'working', weight: 0, reps: 30, completed: false }]
+      : [
+          { id: '1', type: 'warmup', weight: 45, reps: 12, completed: false },
+          { id: '2', type: 'working', weight: 100, reps: 10, completed: false },
+          { id: '3', type: 'working', weight: 100, reps: 8, completed: false },
+        ];
+
+    return { exerciseName: exName, sets: initialSets };
+  };
 
   const buildTemplate = (sched: ScheduledWorkoutDay): ExerciseLog[] =>
-    sched.exercises.map((exName) => {
-      const isCardio = sched.focus === 'Cardio' || exName.toLowerCase().includes('cardio');
-      const initialSets: SetLog[] = isCardio
-        ? [{ id: '1', type: 'working', weight: 0, reps: 30, completed: false }]
-        : [
-            { id: '1', type: 'warmup', weight: 45, reps: 12, completed: false },
-            { id: '2', type: 'working', weight: 100, reps: 10, completed: false },
-            { id: '3', type: 'working', weight: 100, reps: 8, completed: false },
-          ];
-      return { exerciseName: exName, sets: initialSets };
+    sched.exercises.map((exName) => createTemplateExercise(sched, exName));
+
+  const reconcileLogWithSchedule = (sched: ScheduledWorkoutDay, savedExercises: ExerciseLog[] = []): ExerciseLog[] => {
+    const byName = new Map(savedExercises.map((ex) => [ex.exerciseName.toLowerCase().trim(), ex]));
+    return sched.exercises.map((exName) => {
+      const saved = byName.get(exName.toLowerCase().trim());
+      return saved ? saved : createTemplateExercise(sched, exName);
     });
+  };
 
   useEffect(() => {
     if (log) {
-      setExercisesList(log.exercises?.length ? log.exercises : buildTemplate(scheduledDay));
+      setExercisesList(reconcileLogWithSchedule(scheduledDay, log.exercises));
       setCardioMinutes(log.cardioMinutes || 30);
       setNotes(log.notes || '');
       setIsCompleted(log.completed || false);
-      setActiveIdx(0);
     } else {
       setExercisesList(buildTemplate(scheduledDay));
       setCardioMinutes(30);
       setNotes('');
       setIsCompleted(false);
-      setActiveIdx(0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scheduledDay, log]);
@@ -115,7 +161,7 @@ export default function WorkoutLogger({ scheduledDay, log, onSaveLog }: WorkoutL
       dayNumber: scheduledDay.dayNumber,
       date: log?.date || new Date().toISOString().split('T')[0],
       completed: true,
-      cardioMinutes: scheduledDay.focus === 'Cardio' ? cardioMinutes : 0,
+      cardioMinutes: isCardioDay ? cardioMinutes : 0,
       notes,
       exercises: exercisesList,
     };
@@ -124,12 +170,11 @@ export default function WorkoutLogger({ scheduledDay, log, onSaveLog }: WorkoutL
   };
 
   const handleResetWorkout = () => {
-    if (confirm('Are you sure you want to reset this session? All logs for today will be cleared.')) {
+    if (confirm('Reset this session? All logged sets for this day will be cleared.')) {
       setExercisesList(buildTemplate(scheduledDay));
       setCardioMinutes(30);
       setNotes('');
       setIsCompleted(false);
-      setActiveIdx(0);
 
       const payload: DailyLog = {
         dayNumber: scheduledDay.dayNumber,
@@ -146,455 +191,369 @@ export default function WorkoutLogger({ scheduledDay, log, onSaveLog }: WorkoutL
     return exLog.sets.every((s) => s.completed);
   };
 
-  const handleCompleteExercise = (index: number) => {
-    const updated = [...exercisesList];
-    if (!updated[index]) return;
-
-    const makeCompleted = !isExerciseDone(updated[index]);
-    updated[index] = {
-      ...updated[index],
-      sets: updated[index].sets.map((s) => ({ ...s, completed: makeCompleted })),
-    };
-    setExercisesList(updated);
-
-    if (makeCompleted) {
-      setSwipeDirection('right');
-      setTimeout(() => {
-        setSwipeDirection(null);
-        if (index < updated.length - 1) {
-          setActiveIdx(index + 1);
-        }
-      }, 350);
-    }
+  // Toggle a single set's completion
+  const toggleSet = (exIndex: number, setId: string) => {
+    setExercisesList((prev) => {
+      const updated = [...prev];
+      const ex = updated[exIndex];
+      if (!ex) return prev;
+      updated[exIndex] = {
+        ...ex,
+        sets: ex.sets.map((s) => (s.id === setId ? { ...s, completed: !s.completed } : s)),
+      };
+      return updated;
+    });
   };
 
-  const handleResetExercise = (index: number) => {
-    const updated = [...exercisesList];
-    if (!updated[index]) return;
-
-    updated[index] = {
-      ...updated[index],
-      sets: updated[index].sets.map((s) => ({ ...s, completed: false })),
-    };
-    setExercisesList(updated);
-
-    setSwipeDirection('left');
-    setTimeout(() => setSwipeDirection(null), 300);
+  // Toggle all sets for an exercise on/off
+  const toggleExercise = (exIndex: number) => {
+    setExercisesList((prev) => {
+      const updated = [...prev];
+      const ex = updated[exIndex];
+      if (!ex) return prev;
+      const makeDone = !isExerciseDone(ex);
+      updated[exIndex] = {
+        ...ex,
+        sets: ex.sets.map((s) => ({ ...s, completed: makeDone })),
+      };
+      return updated;
+    });
   };
 
-  const getExerciseWeightValue = (exLog: ExerciseLog) => {
-    if (!exLog?.sets?.length) return 80;
+  const getWorkingWeight = (exLog: ExerciseLog) => {
     const workingSet = exLog.sets.find((s) => s.type === 'working');
-    return workingSet ? workingSet.weight : exLog.sets[0].weight;
+    return workingSet ? workingSet.weight : exLog.sets[0]?.weight ?? 0;
   };
 
-  const getExerciseRepsValue = (exLog: ExerciseLog) => {
-    if (!exLog?.sets?.length) return 10;
+  const getWorkingReps = (exLog: ExerciseLog) => {
     const workingSet = exLog.sets.find((s) => s.type === 'working');
-    return workingSet ? workingSet.reps : exLog.sets[0].reps;
+    return workingSet ? workingSet.reps : exLog.sets[0]?.reps ?? 10;
   };
 
-  const updateExerciseWeight = (index: number, newWeight: number) => {
+  const updateWeight = (exIndex: number, newWeight: number) => {
     const adjusted = Math.max(0, newWeight);
-    const updated = [...exercisesList];
-    if (!updated[index]) return;
-    updated[index] = {
-      ...updated[index],
-      sets: updated[index].sets.map((s) =>
-        s.type === 'warmup' ? { ...s, weight: Math.round(adjusted * 0.5) } : { ...s, weight: adjusted }
-      ),
-    };
-    setExercisesList(updated);
+    setExercisesList((prev) => {
+      const updated = [...prev];
+      const ex = updated[exIndex];
+      if (!ex) return prev;
+      updated[exIndex] = {
+        ...ex,
+        sets: ex.sets.map((s) =>
+          s.type === 'warmup' ? { ...s, weight: Math.round(adjusted * 0.5) } : { ...s, weight: adjusted }
+        ),
+      };
+      return updated;
+    });
   };
 
-  const updateExerciseReps = (index: number, newReps: number) => {
+  const updateReps = (exIndex: number, newReps: number) => {
     const adjusted = Math.max(1, newReps);
-    const updated = [...exercisesList];
-    if (!updated[index]) return;
-    updated[index] = {
-      ...updated[index],
-      sets: updated[index].sets.map((s) =>
-        s.type === 'warmup' ? { ...s, reps: 12 } : { ...s, reps: adjusted }
-      ),
-    };
-    setExercisesList(updated);
+    setExercisesList((prev) => {
+      const updated = [...prev];
+      const ex = updated[exIndex];
+      if (!ex) return prev;
+      updated[exIndex] = {
+        ...ex,
+        sets: ex.sets.map((s) => (s.type === 'warmup' ? { ...s, reps: 12 } : { ...s, reps: adjusted })),
+      };
+      return updated;
+    });
   };
 
   // Live session stats
   let totalVolume = 0;
-  let totalWorkingSets = 0;
-  let totalWarmupSets = 0;
+  let totalSetsDone = 0;
   exercisesList.forEach((ex) => {
     ex.sets.forEach((set) => {
       if (set.completed) {
-        if (set.type === 'working') {
-          totalVolume += set.weight * set.reps;
-          totalWorkingSets++;
-        } else {
-          totalWarmupSets++;
-        }
+        totalSetsDone++;
+        if (set.type === 'working') totalVolume += set.weight * set.reps;
       }
     });
   });
 
-  const activeExLog = exercisesList[activeIdx];
-  const activeExInfo = activeExLog ? getExercise(activeExLog.exerciseName) : null;
-  const isCurrentDone = activeExLog ? isExerciseDone(activeExLog) : false;
+  const doneCount = exercisesList.filter(isExerciseDone).length;
+  const totalExercises = exercisesList.length;
+  const progressPct = totalExercises ? Math.round((doneCount / totalExercises) * 100) : 0;
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 sm:p-6 space-y-6" id="workout-logger">
-      {/* Session Title Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-zinc-800 pb-4 gap-4">
-        <div>
-          <span className="text-xs bg-blue-500/10 text-blue-400 border border-blue-500/20 px-3 py-1 rounded-full font-bold uppercase tracking-wide font-mono">
-            Day {scheduledDay.dayNumber} • Week {scheduledDay.weekNumber}
-          </span>
-          <h2 className="text-2xl font-black text-white italic uppercase mt-1 tracking-tight">{scheduledDay.focusDetail}</h2>
-          <p className="text-zinc-500 text-xs sm:text-sm mt-0.5">Focus: {scheduledDay.focus} split conditioning</p>
+    <div className="space-y-4" id="workout-logger">
+      {/* Session summary */}
+      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 sm:p-5 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider font-mono">
+              Day {scheduledDay.dayNumber} · Week {scheduledDay.weekNumber}
+            </span>
+            <h2 className="text-lg sm:text-2xl font-black text-white mt-2 tracking-tight leading-tight">
+              {scheduledDay.focusDetail}
+            </h2>
+            <p className="text-zinc-500 text-xs mt-0.5 font-medium uppercase tracking-wide">
+              {scheduledDay.focus} Focus
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <span className="block text-[9px] text-zinc-500 uppercase font-black tracking-widest">
+              {isCardioDay ? 'Duration' : 'Volume'}
+            </span>
+            <span className="text-base sm:text-lg font-black text-blue-400 font-mono leading-none mt-1 block">
+              {isCardioDay ? `${cardioMinutes}m` : `${totalVolume.toLocaleString()}`}
+            </span>
+            {!isCardioDay && <span className="text-[9px] text-zinc-600 font-mono">lbs lifted</span>}
+          </div>
         </div>
 
-        {scheduledDay.focus !== 'Cardio' && (
-          <div className="flex items-center space-x-3 bg-zinc-950 p-3 rounded-2xl border border-zinc-800">
-            <div className="text-center px-1.5 sm:px-2">
-              <span className="block text-[9px] text-zinc-500 uppercase font-black tracking-widest leading-none">Total Volume</span>
-              <span className="text-sm sm:text-base font-black text-blue-400 font-mono mt-1 block">
-                {totalVolume.toLocaleString()} <span className="text-[10px] text-zinc-500">lbs</span>
+        {/* Progress bar */}
+        {!isCardioDay && (
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-mono">
+              <span className="text-zinc-500 font-bold uppercase tracking-wider">
+                {doneCount} / {totalExercises} exercises
+              </span>
+              <span className="flex items-center gap-1 text-emerald-400 font-bold">
+                {totalSetsDone > 0 && <Flame className="w-3.5 h-3.5" />}
+                {totalSetsDone} sets logged
               </span>
             </div>
-            <div className="w-px h-8 bg-zinc-800"></div>
-            <div className="text-center px-1.5 sm:px-2 flex items-center space-x-1.5">
-              <div>
-                <span className="block text-[9px] text-zinc-500 uppercase font-black tracking-widest leading-none">Sets Logged</span>
-                <span className="text-sm sm:text-base font-black text-white font-mono mt-1 block">{totalWorkingSets + totalWarmupSets}</span>
-              </div>
-              {totalWorkingSets + totalWarmupSets > 0 && <Flame className="w-4 h-4 text-orange-500 animate-pulse" />}
+            <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full transition-all duration-500"
+                style={{ width: `${progressPct}%` }}
+              />
             </div>
           </div>
         )}
       </div>
 
-      {scheduledDay.focus === 'Cardio' ? (
-        <div className="bg-blue-500/5 p-6 rounded-3xl border border-blue-500/10 text-center space-y-4">
-          <div className="w-16 h-16 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full flex items-center justify-center mx-auto shadow-sm">
-            <Heart className="w-8 h-8 animate-pulse text-blue-400" />
+      {/* CARDIO DAY */}
+      {isCardioDay ? (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 text-center space-y-4">
+          <div className="w-16 h-16 bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full flex items-center justify-center mx-auto">
+            <Heart className="w-8 h-8 animate-pulse" />
           </div>
           <div className="max-w-md mx-auto space-y-1">
-            <h3 className="text-lg font-black text-white uppercase italic">Lee Labrada's Fat-Burning Cardio</h3>
-            <p className="text-xs text-zinc-400 leading-relaxed font-normal">
-              Perform 20 to 30 minutes of aerobic exercise. Labrada recommends the elliptical trainer or fast walking to
-              preserve hard-earned muscle tissue while incinerating fat cells.
+            <h3 className="text-lg font-black text-white">Fat-Burning Cardio</h3>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Perform 20–30 minutes of aerobic exercise. The elliptical or a fast walk preserves hard-earned
+              muscle while driving fat loss.
             </p>
           </div>
 
-          <div className="inline-flex items-center space-x-3 bg-zinc-950 px-5 py-3 rounded-2xl border border-zinc-800">
-            <span className="text-sm text-zinc-400 font-bold">Duration:</span>
-            <input
-              type="number"
-              value={cardioMinutes}
-              onChange={(e) => setCardioMinutes(Math.max(1, Number(e.target.value)))}
-              className="w-16 text-center text-xl bg-transparent font-black text-blue-400 focus:outline-none border-b border-dashed border-zinc-700 font-mono"
-            />
-            <span className="text-sm text-zinc-400 font-bold">Minutes</span>
+          <div className="inline-flex items-center gap-3 bg-zinc-950 px-5 py-3 rounded-2xl border border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setCardioMinutes((m) => Math.max(1, m - 5))}
+              className="w-10 h-10 rounded-full border border-zinc-800 bg-zinc-900 text-white hover:text-blue-400 hover:bg-zinc-800 flex items-center justify-center active:scale-90 transition"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <div className="w-20">
+              <span className="text-2xl font-black text-blue-400 font-mono">{cardioMinutes}</span>
+              <span className="text-[10px] block font-mono text-zinc-500 uppercase tracking-wider">minutes</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCardioMinutes((m) => m + 5)}
+              className="w-10 h-10 rounded-full border border-zinc-800 bg-zinc-900 text-white hover:text-blue-400 hover:bg-zinc-800 flex items-center justify-center active:scale-90 transition"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          {/* HORIZONTAL SESSION MINIMAP RAIL */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-[10px] text-zinc-500 uppercase font-black tracking-widest font-mono">
-                Exercise Stack ({exercisesList.length})
-              </span>
-              <span className="text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full font-mono">
-                {exercisesList.filter(isExerciseDone).length} done
-              </span>
-            </div>
+        /* EXERCISE LIST — every exercise for the day is shown */
+        <div className="space-y-3">
+          {exercisesList.map((exLog, index) => {
+            const info = getExercise(exLog.exerciseName);
+            const done = isExerciseDone(exLog);
+            const weight = getWorkingWeight(exLog);
+            const reps = getWorkingReps(exLog);
 
-            <div className="flex overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none gap-2">
-              {exercisesList.map((exLog, idx) => {
-                const done = isExerciseDone(exLog);
-                const active = idx === activeIdx;
-                return (
-                  <button
-                    key={exLog.exerciseName}
-                    onClick={() => setActiveIdx(idx)}
-                    className={`flex items-center space-x-2 shrink-0 px-3 py-2 rounded-2xl border text-left transition cursor-pointer ${
-                      active
-                        ? 'bg-zinc-800 border-blue-500 shadow-lg text-white'
-                        : done
-                        ? 'bg-emerald-950/20 border-emerald-900/50 text-emerald-400'
-                        : 'bg-zinc-950 border-zinc-800 hover:bg-zinc-900 text-zinc-400'
-                    }`}
+            return (
+              <div
+                key={`${exLog.exerciseName}-${index}`}
+                className={`rounded-3xl border overflow-hidden transition-colors ${
+                  done ? 'border-emerald-500/60 bg-emerald-950/10' : 'border-zinc-800 bg-zinc-900'
+                }`}
+              >
+                {/* Card header */}
+                <div className="flex items-center gap-3 p-3.5">
+                  <div
+                    className="w-14 h-14 rounded-2xl bg-cover bg-center shrink-0 border border-zinc-700 relative overflow-hidden"
+                    style={{ backgroundImage: `url(${getExerciseImage(exLog.exerciseName)})` }}
                   >
-                    <div
-                      className="w-6 h-6 rounded-lg bg-cover bg-center shrink-0 border border-zinc-800"
-                      style={{ backgroundImage: `url(${getExerciseImage(exLog.exerciseName)})` }}
-                    />
-                    <div className="text-[11px] leading-tight max-w-[120px]">
-                      <p className="truncate font-bold font-sans">{exLog.exerciseName}</p>
-                      <p className="text-[9px] font-mono text-zinc-500">
-                        {done ? '✅ Complete' : active ? '🎯 Current' : '⏳ Pending'}
-                      </p>
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/5 via-transparent to-black/40" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[9px] font-mono font-black text-zinc-500">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span className="text-[9px] uppercase font-black tracking-widest text-blue-400/80 font-mono">
+                        {info.category}
+                      </span>
                     </div>
+                    <h3 className="font-bold text-white text-sm leading-tight truncate">{exLog.exerciseName}</h3>
+                    <p className="text-[11px] text-zinc-500 truncate">{info.targetMuscles.join(' · ')}</p>
+                    <a
+                      href={getExerciseVideoLink(exLog.exerciseName)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-blue-400 hover:text-blue-300 transition"
+                    >
+                      <PlayCircle className="w-3.5 h-3.5" />
+                      <span>Watch demo</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+
+                  {/* Big done toggle */}
+                  <button
+                    type="button"
+                    onClick={() => toggleExercise(index)}
+                    className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 border transition active:scale-90 ${
+                      done
+                        ? 'bg-emerald-500 border-emerald-400 text-white'
+                        : 'bg-zinc-950 border-zinc-700 text-zinc-500 hover:border-emerald-500/50 hover:text-emerald-400'
+                    }`}
+                    aria-label={done ? 'Mark exercise incomplete' : 'Mark exercise complete'}
+                  >
+                    <Check className="w-5 h-5 stroke-[3]" />
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ACTIVE EXERCISE TINDER CARD VIEW */}
-          {activeExLog && activeExInfo && (
-            <div className="relative">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeExLog.exerciseName}
-                  initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.9,
-                    x: swipeDirection === 'right' ? 240 : swipeDirection === 'left' ? -240 : 0,
-                    rotate: swipeDirection === 'right' ? 6 : swipeDirection === 'left' ? -6 : 0,
-                  }}
-                  transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                  className={`w-full relative overflow-hidden rounded-3xl border-2 transition ${
-                    isCurrentDone ? 'border-emerald-500 bg-zinc-950' : 'border-zinc-800 bg-zinc-950'
-                  }`}
-                  style={{ minHeight: '380px' }}
-                >
-                  {/* Visual hero image */}
-                  <div className="h-44 sm:h-52 w-full relative overflow-hidden">
-                    <div
-                      className="absolute inset-0 bg-cover bg-center transition-transform duration-700 scale-105 hover:scale-100"
-                      style={{ backgroundImage: `url(${getExerciseImage(activeExLog.exerciseName)})` }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/65 to-transparent" />
-
-                    <div className="absolute top-4 left-4 z-10 flex flex-wrap gap-1.5 items-center">
-                      <span className="text-[10px] bg-blue-600 text-white font-mono uppercase font-black tracking-widest px-2 py-0.5 rounded-lg shadow-sm">
-                        {activeExInfo.category} DAY
-                      </span>
-                      <span className="text-[10px] bg-zinc-900/90 text-zinc-300 font-mono uppercase font-bold px-2.5 py-0.5 rounded-lg border border-zinc-800">
-                        {activeIdx + 1} of {exercisesList.length}
-                      </span>
-                    </div>
-
-                    {isCurrentDone && (
-                      <div className="absolute inset-0 bg-emerald-500/10 flex items-center justify-center z-10">
-                        <motion.div
-                          initial={{ scale: 0.5, rotate: -15, opacity: 0 }}
-                          animate={{ scale: 1, rotate: -10, opacity: 1 }}
-                          className="border-4 border-emerald-500 text-emerald-500 font-black tracking-widest rounded-2xl px-6 py-2.5 uppercase text-2xl sm:text-3xl font-mono shadow-2xl rotate-[-8deg] bg-zinc-950/90 backdrop-blur-sm"
-                        >
-                          SWIPED DONE 💚
-                        </motion.div>
-                      </div>
-                    )}
-
-                    <div className="absolute bottom-4 left-4 right-4 z-10 text-left">
-                      <h3 className="font-extrabold text-lg sm:text-xl text-white tracking-tight uppercase italic leading-tight">
-                        {activeExLog.exerciseName}
-                      </h3>
-                      <p className="text-blue-400 font-mono text-[10px] sm:text-xs font-bold uppercase tracking-widest mt-0.5">
-                        Target: {activeExInfo.targetMuscles.join(' • ')}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Card body */}
-                  <div className="p-5 space-y-5 text-left bg-zinc-950">
-                    {activeExInfo.instructions && (
-                      <div className="bg-zinc-900/60 rounded-2xl p-3 border border-zinc-800 text-xs text-zinc-400 leading-relaxed font-sans flex items-start space-x-2">
-                        <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                        <span>{activeExInfo.instructions}</span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {/* Weight stepper */}
-                      <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl flex flex-col items-center justify-center text-center space-y-1.5 touch-none">
-                        <span className="text-[10px] text-zinc-500 uppercase font-black tracking-widest font-mono flex items-center gap-1">
-                          <Weight className="w-3 h-3 text-zinc-400" /> Working Weight (lbs)
-                        </span>
-                        <div className="flex items-center space-x-4">
-                          <button
-                            type="button"
-                            onClick={() => updateExerciseWeight(activeIdx, getExerciseWeightValue(activeExLog) - 5)}
-                            className="w-10 h-10 border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-white font-black hover:text-blue-400 rounded-full flex items-center justify-center transition text-lg select-none active:scale-90"
-                          >
-                            -
-                          </button>
-                          <div className="w-20 select-none">
-                            <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-                              {getExerciseWeightValue(activeExLog)}
-                            </span>
-                            <span className="text-[10px] block font-mono text-zinc-500">lbs total</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => updateExerciseWeight(activeIdx, getExerciseWeightValue(activeExLog) + 5)}
-                            className="w-10 h-10 border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-white font-black hover:text-blue-400 rounded-full flex items-center justify-center transition text-lg select-none active:scale-90"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Reps stepper */}
-                      <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl flex flex-col items-center justify-center text-center space-y-1.5 touch-none">
-                        <span className="text-[10px] text-zinc-500 uppercase font-black tracking-widest font-mono flex items-center gap-1">
-                          <Check className="w-3 h-3 text-zinc-400" /> Target Failure Reps
-                        </span>
-                        <div className="flex items-center space-x-4">
-                          <button
-                            type="button"
-                            onClick={() => updateExerciseReps(activeIdx, getExerciseRepsValue(activeExLog) - 1)}
-                            className="w-10 h-10 border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-white font-black hover:text-blue-400 rounded-full flex items-center justify-center transition text-lg select-none active:scale-90"
-                          >
-                            -
-                          </button>
-                          <div className="w-20 select-none">
-                            <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-                              {getExerciseRepsValue(activeExLog)}
-                            </span>
-                            <span className="text-[10px] block font-mono text-zinc-500">reps target</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => updateExerciseReps(activeIdx, getExerciseRepsValue(activeExLog) + 1)}
-                            className="w-10 h-10 border border-zinc-800 bg-zinc-950 hover:bg-zinc-800 text-white font-black hover:text-blue-400 rounded-full flex items-center justify-center transition text-lg select-none active:scale-90"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 border-t border-zinc-900 pt-3">
-                      <span>Labrada Protocol: 1 Warmup (50% wt), 2 failure sets</span>
-                      <span className="text-zinc-600 font-sans">
-                        Warmup weight:{' '}
-                        <strong className="text-zinc-400">{Math.round(getExerciseWeightValue(activeExLog) * 0.5)} lbs</strong>
-                      </span>
-                    </div>
-
-                    {/* SWIPE ACTION BAR */}
-                    <div className="flex items-center justify-center space-x-6 pt-3 border-t border-zinc-900">
-                      <div className="flex flex-col items-center space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => handleResetExercise(activeIdx)}
-                          className="w-12 h-12 rounded-full border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 hover:border-rose-500/50 hover:text-rose-400 transition flex items-center justify-center cursor-pointer text-zinc-400 active:scale-90 shadow-md transform hover:rotate-[-6deg]"
-                          title="Reset exercise completion"
-                        >
-                          <RotateCcw className="w-5 h-5 font-bold" />
-                        </button>
-                        <span className="text-[9px] font-mono text-zinc-500 font-bold uppercase tracking-widest text-center">Reset</span>
-                      </div>
-
-                      <div className="flex flex-col items-center space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => handleCompleteExercise(activeIdx)}
-                          className={`w-16 h-16 rounded-full border flex items-center justify-center cursor-pointer transition active:scale-90 shadow-lg ${
-                            isCurrentDone
-                              ? 'bg-emerald-500 border-emerald-400 text-white shadow-emerald-500/20 shadow-xl'
-                              : 'bg-zinc-900 border-zinc-800 text-emerald-400 hover:bg-zinc-800 hover:border-emerald-500/60 hover:text-emerald-300'
-                          } transform hover:rotate-[6deg] hover:scale-105`}
-                          title="Mark Swipe Complete"
-                        >
-                          <Heart className={`w-7 h-7 stroke-[2.5] ${isCurrentDone ? 'fill-white' : 'fill-none'}`} />
-                        </button>
-                        <span className="text-[9px] font-mono text-emerald-400 font-black uppercase tracking-widest text-center">Swipe Done</span>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-
-              {/* Stack Navigation */}
-              <div className="flex items-center justify-between mt-4 px-2">
-                <button
-                  type="button"
-                  disabled={activeIdx === 0}
-                  onClick={() => {
-                    setSwipeDirection('left');
-                    setActiveIdx(Math.max(0, activeIdx - 1));
-                  }}
-                  className="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center space-x-1"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Prev Card</span>
-                </button>
-
-                <div className="flex items-center space-x-1">
-                  {exercisesList.map((_, i) => (
-                    <span
-                      key={i}
-                      className={`h-2 rounded-full transition-all duration-300 ${
-                        i === activeIdx
-                          ? 'w-6 bg-blue-500'
-                          : isExerciseDone(exercisesList[i])
-                          ? 'w-2 bg-emerald-500'
-                          : 'w-2 bg-zinc-800'
-                      }`}
-                    />
-                  ))}
                 </div>
 
-                <button
-                  type="button"
-                  disabled={activeIdx === exercisesList.length - 1}
-                  onClick={() => {
-                    setSwipeDirection('right');
-                    setActiveIdx(Math.min(exercisesList.length - 1, activeIdx + 1));
-                  }}
-                  className="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer flex items-center space-x-1"
-                >
-                  <span>Next Card</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                {/* Instruction */}
+                {info.instructions && (
+                  <div className="px-3.5 pb-3 -mt-1">
+                    <p className="text-[11px] text-zinc-500 leading-relaxed flex items-start gap-1.5">
+                      <Info className="w-3.5 h-3.5 text-blue-400/70 shrink-0 mt-px" />
+                      <span>{info.instructions}</span>
+                    </p>
+                  </div>
+                )}
+
+                {/* Weight + reps steppers */}
+                <div className="grid grid-cols-2 gap-2 px-3.5 pb-3">
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-2.5">
+                    <span className="text-[9px] text-zinc-500 uppercase font-black tracking-widest font-mono flex items-center gap-1 mb-1.5">
+                      <Dumbbell className="w-3 h-3" /> Weight
+                    </span>
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => updateWeight(index, weight - 5)}
+                        className="w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900 text-white hover:text-blue-400 hover:bg-zinc-800 flex items-center justify-center active:scale-90 transition"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="font-black text-white font-mono text-base">
+                        {weight}
+                        <span className="text-[9px] text-zinc-500 ml-0.5">lb</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateWeight(index, weight + 5)}
+                        className="w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900 text-white hover:text-blue-400 hover:bg-zinc-800 flex items-center justify-center active:scale-90 transition"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-2.5">
+                    <span className="text-[9px] text-zinc-500 uppercase font-black tracking-widest font-mono flex items-center gap-1 mb-1.5">
+                      <Check className="w-3 h-3" /> Reps
+                    </span>
+                    <div className="flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => updateReps(index, reps - 1)}
+                        className="w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900 text-white hover:text-blue-400 hover:bg-zinc-800 flex items-center justify-center active:scale-90 transition"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="font-black text-white font-mono text-base">{reps}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateReps(index, reps + 1)}
+                        className="w-8 h-8 rounded-full border border-zinc-800 bg-zinc-900 text-white hover:text-blue-400 hover:bg-zinc-800 flex items-center justify-center active:scale-90 transition"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Set chips — tap to mark each set complete */}
+                <div className="px-3.5 pb-3.5 flex flex-wrap gap-2">
+                  {exLog.sets.map((set, sIdx) => {
+                    const label =
+                      set.type === 'warmup'
+                        ? 'Warm-up'
+                        : `Set ${exLog.sets.slice(0, sIdx).filter((s) => s.type === 'working').length + 1}`;
+                    return (
+                      <button
+                        key={set.id}
+                        type="button"
+                        onClick={() => toggleSet(index, set.id)}
+                        className={`flex items-center gap-1.5 pl-2 pr-3 py-1.5 rounded-full border text-[11px] font-bold font-mono transition active:scale-95 ${
+                          set.completed
+                            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+                            : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                        }`}
+                      >
+                        <CheckCircle2
+                          className={`w-3.5 h-3.5 ${set.completed ? 'text-emerald-400' : 'text-zinc-600'}`}
+                        />
+                        <span className="text-zinc-500">{label}</span>
+                        <span className={set.completed ? 'text-emerald-200' : 'text-zinc-300'}>
+                          {set.weight > 0 ? `${set.weight}×${set.reps}` : `${set.reps}m`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })}
         </div>
       )}
 
       {/* Session Notes */}
-      <div className="space-y-1.5 border-t border-zinc-800 pt-4">
-        <label className="text-xs font-bold text-zinc-400 uppercase flex items-center space-x-1 font-mono tracking-widest">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-2">
+        <label className="text-[11px] font-bold text-zinc-400 uppercase flex items-center gap-1.5 font-mono tracking-widest">
           <Clipboard className="w-3.5 h-3.5 text-blue-500" />
-          <span>Session Notes (Form, Pump, Mind Muscle Connection)</span>
+          <span>Session Notes</span>
         </label>
         <textarea
           rows={2}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="E.g., Felt immense contraction. Mind-muscle connection on point! Pushed failure nicely."
-          className="w-full text-zinc-300 text-sm bg-zinc-950 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-blue-500 placeholder-zinc-700 font-semibold"
+          placeholder="How did it feel? Note your pump, form cues, or PRs…"
+          className="w-full text-zinc-200 text-sm bg-zinc-950 border border-zinc-800 rounded-2xl p-3.5 focus:outline-none focus:border-blue-500 placeholder-zinc-600"
         />
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row items-center justify-end border-t border-zinc-800 pt-4 gap-3">
+      <div className="flex items-center gap-3">
         <button
           onClick={handleResetWorkout}
-          className="w-full sm:w-auto px-4 py-2.5 bg-transparent border border-zinc-800 hover:bg-zinc-800 text-xs text-zinc-400 hover:text-zinc-300 font-bold rounded-xl transition flex items-center justify-center space-x-1.5 cursor-pointer font-mono uppercase tracking-wider"
+          className="px-4 py-3.5 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-xs text-zinc-400 hover:text-zinc-200 font-bold rounded-2xl transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          aria-label="Reset session"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Reset Session Data</span>
+          <RotateCcw className="w-4 h-4" />
         </button>
 
         <button
           onClick={handleSaveWorkout}
-          className={`w-full sm:w-auto px-6 py-3 rounded-xl font-black text-sm uppercase tracking-wider shadow-sm flex items-center justify-center space-x-2 transition cursor-pointer ${
+          className={`flex-1 px-6 py-3.5 rounded-2xl font-black text-sm uppercase tracking-wide flex items-center justify-center gap-2 transition cursor-pointer active:scale-[0.99] ${
             isCompleted
-              ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/10'
-              : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/20'
+              ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+              : 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-500/20'
           }`}
         >
-          <Check className="w-4 h-4 stroke-[2.5]" />
-          <span>{isCompleted ? 'Log Saved Successfully!' : 'Complete & Save Workout Log'}</span>
+          <CheckCircle2 className="w-5 h-5" />
+          <span>{isCompleted ? 'Workout Saved' : 'Complete Workout'}</span>
         </button>
       </div>
     </div>
